@@ -1,0 +1,229 @@
+<script type="module">
+
+// Firebase
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-analytics.js";
+import { 
+  getFirestore, doc, getDoc, setDoc, onSnapshot,
+  collection, addDoc 
+} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+// config
+const firebaseConfig = {
+  apiKey: "AIzaSyAc5bAS5RCYWa71y_cKivRjOVkmAEd-O8M",
+  authDomain: "mashulka-wishlist.firebaseapp.com",
+  projectId: "mashulka-wishlist",
+  storageBucket: "mashulka-wishlist.firebasestorage.app",
+  messagingSenderId: "744583444002",
+  appId: "1:744583444002:web:60c28d12cb25b17e39bc7b",
+  measurementId: "G-58EBXKR8HG"
+};
+
+// init
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
+const db = getFirestore(app);
+
+// Firestore refs
+const reserveRef = doc(db, "reservations", "global");
+const itemsRef = collection(db, "items");
+
+
+// ===== STATE =====
+
+let items = [];
+let reserved = {};
+
+const root = document.getElementById("wishlist");
+
+
+// ===== LOAD ITEMS =====
+
+onSnapshot(itemsRef, (snap) => {
+  items = snap.docs.map(d => ({
+    id: d.id,
+    ...d.data()
+  }));
+
+  render();
+});
+
+
+// ===== LOAD RESERVES (REALTIME) =====
+
+onSnapshot(reserveRef, (snap) => {
+  if (snap.exists()) {
+    reserved = snap.data();
+    render();
+  }
+});
+
+
+// ===== RESERVE TOGGLE =====
+
+window.toggleReserve = async function(index){
+
+  reserved[index] = !reserved[index];
+
+  await setDoc(reserveRef, reserved);
+
+  confetti();
+  render();
+};
+
+
+// ===== ADD NEW GIFT =====
+
+window.addGift = async function(){
+
+  const title = prompt("Название подарка:");
+  if(!title) return;
+
+  const url = prompt("Ссылка на подарок:");
+  if(!url) return;
+
+  await addDoc(itemsRef, {
+    title,
+    url
+  });
+
+};
+
+
+// ===== RENDER =====
+
+function render(){
+  if(!root) return;
+
+  root.innerHTML = "";
+
+  items.forEach((item,index)=>{
+
+    const card = document.createElement("div");
+
+    card.className = `card ${reserved[index] ? "reserved" : ""}`;
+
+    card.innerHTML = `
+      <div class="badge">🌸</div>
+
+      <div class="title">${item.title}</div>
+
+      <div class="buttons">
+
+        <button class="btn open-btn"
+        onclick="window.open('${item.url}','_blank')">
+          Открыть подарок 💖
+        </button>
+
+        <button class="btn reserve-btn"
+        onclick="toggleReserve(${index})">
+          ${reserved[index] ? "Подарок занят 🎀" : "Я подарю 🎁"}
+        </button>
+
+      </div>
+
+      ${reserved[index] ? `
+        <div class="reserved-note">
+          🙋 Уже забронировано
+        </div>
+      ` : ""}
+
+    `;
+
+    root.appendChild(card);
+  });
+}
+
+
+// ===== BUTTON (ADD GIFT) =====
+
+const addBtn = document.createElement("button");
+addBtn.className = "btn add-btn";
+addBtn.innerText = "➕ Добавить подарок";
+addBtn.onclick = addGift;
+document.body.prepend(addBtn);
+
+
+// ===== CONFETTI =====
+
+function confetti(){
+  for(let i=0;i<40;i++){
+    const c=document.createElement("div");
+    c.className="confetti";
+    c.style.left=Math.random()*100+"vw";
+    c.style.top="-10px";
+    c.style.background=`hsl(${Math.random()*360},90%,75%)`;
+    c.style.transform=`scale(${Math.random()*1.5+.5})`;
+    document.body.appendChild(c);
+
+    setTimeout(()=>c.remove(),2000);
+  }
+}
+
+
+// ===== FLOWERS =====
+
+const flowers=document.querySelector(".flowers");
+const arr=["🌸","🌷","🌼","💮","🌺"];
+
+for(let i=0;i<28;i++){
+  const fl=document.createElement("div");
+  fl.className="flower";
+  fl.innerHTML=arr[Math.floor(Math.random()*arr.length)];
+  fl.style.left=Math.random()*100+"vw";
+  fl.style.animationDuration=(10+Math.random()*12)+"s";
+  fl.style.fontSize=(20+Math.random()*26)+"px";
+  flowers.appendChild(fl);
+}
+
+</script>: async function seedItemsOnce(){
+
+  const existing = await getDocs(itemsRef);
+  if(existing.size > 0){
+    console.log("Items already exist, skip seeding");
+    return;
+  }
+
+  const oldItems = [
+    { title:"Ozon подарок 1", url:"https://ozon.ru/t/hoMFXFt" },
+    { title:"Ozon подарок 2", url:"https://ozon.ru/t/tKg1h4s" },
+    { title:"Тренажер реформер для похудения и фитнеса доска для пилатеса",
+      url:"https://www.wildberries.ru/catalog/461381491/detail.aspx?size=649380174" },
+    { title:"Frudia Увлажняющий крем гель для лица с черникой",
+      url:"https://www.wildberries.ru/catalog/4728695/detail.aspx?size=17458763" },
+    { title:"DHANA Cумка через плечо кросс-боди",
+      url:"https://www.wildberries.ru/catalog/437368515/detail.aspx?size=620324431" },
+    { title:"ANDA Набор косметичек 3 в 1 для бассейна и путешествия",
+      url:"https://www.wildberries.ru/catalog/540941374/detail.aspx?size=744928268" },
+    { title:"The Act Скраб для тела антицеллюлитный. Подарочный набор 3 шт",
+      url:"https://www.wildberries.ru/catalog/18165016/detail.aspx?size=49612285" },
+    { title:"The Act Набор для очищения лица масло и гель для умывания",
+      url:"https://www.wildberries.ru/catalog/441004027/detail.aspx?size=624634492" },
+    { title:"LIBREDERM Гиалуроновая вода спрей для лица, увлажняющая 120 мл",
+      url:"https://www.wildberries.ru/catalog/35433151/detail.aspx?size=74259377" },
+    { title:"LIBREDERM Увлажняющая термальная вода для лица и тела 125 мл",
+      url:"https://www.wildberries.ru/catalog/42085435/detail.aspx?size=84349774" },
+    { title:"Case by case Чехол для наушников AirPods 1 и 2",
+      url:"https://www.wildberries.ru/catalog/168695511/detail.aspx?size=280375876" },
+    { title:"STIMAXON Степпер тренажер для ног и ягодиц с эспандерами для дома",
+      url:"https://www.wildberries.ru/catalog/663237871/detail.aspx?size=891628244" },
+    { title:"Case by case Чехол для наушников AirPods 1 и 2",
+      url:"https://www.wildberries.ru/catalog/347690859/detail.aspx?size=515473117" },
+    { title:"О'кейси Чехол на airpods",
+      url:"https://www.wildberries.ru/catalog/374150254/detail.aspx?size=545919016" },
+    { title:"ОТКРУС Полотенце банное махровое набор 3 шт",
+      url:"https://www.wildberries.ru/catalog/721180244/detail.aspx?size=1015106787" },
+    { title:"The Act Масло твердое для тела с ароматом винограда 180 г",
+      url:"https://www.wildberries.ru/catalog/219651873/detail.aspx?size=349394222" },
+    { title:"ЯРКО и DES Кофейный напиток 3 в 1 в пакетиках растворимый 21 шт по 30 г",
+      url:"https://www.wildberries.ru/catalog/587590128/detail.aspx?size=802756593" }
+  ];
+
+  for(const item of oldItems){
+    await addDoc(itemsRef, item);
+  }
+
+  console.log("DONE: items added");
+}
+
+seedItemsOnce();
